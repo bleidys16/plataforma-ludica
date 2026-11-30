@@ -133,3 +133,38 @@ POST /api/actividades con {"titulo": "Secuencias para el robot", "orden": 1, "pr
 python -m pytest -v pasa todas las pruebas, incluidas las de tests/aceptacion/test_actividades.py, y ruff check . no reporta errores.
 ```
 - **Resultado:** Se crearon `app/esquemas.py`, `app/servicios/actividades.py` y `app/rutas/actividades.py`, y se registró el router en `app/main.py`. Las 19 pruebas de `pytest -v` (incluidas las 12 de `tests/aceptacion/test_actividades.py`) y `ruff check .` pasaron en el primer intento sin errores.
+
+---
+
+## Actividad 5. Contenido inicial del curso
+
+- **Objetivo:** Crear en `app/datos_iniciales.py` la función `cargar_datos_iniciales(sesion)` con el contenido inicial del curso **Lógica y programación** (1 clase, 3 niños ficticios y 3 actividades de 5 preguntas), llamándola en `lifespan` de `app/main.py` después de `crear_tablas()`.
+- **Herramienta y modelo:** Antigravity (Gemini 4 Hydrogen High).
+- **Prompt:**
+```text
+## Rol
+Actúa como desarrollador backend y diseñador de contenidos educativos para niños de 6 a 10 años.
+
+## Objetivo
+Crear en app/datos_iniciales.py la función cargar_datos_iniciales(sesion), que carga el contenido inicial del curso Lógica y programación, y llamarla en el ciclo de vida de app/main.py después de crear_tablas().
+
+## Contexto
+Lee AGENTS.md, specs/encargo.md, specs/respuestas-cliente.md, app/modelos/__init__.py, app/main.py y tests/aceptacion/test_datos_iniciales.py.
+
+## Restricciones
+- Carga una clase con un código de 6 caracteres, 3 niños con alias de animales y avatares de la lista de specs/respuestas-cliente.md, y 3 actividades de 5 preguntas cada una, con su descripción.
+- Las preguntas siguen los temas y los ejemplos de specs/encargo.md, tienen 3 o 4 opciones y una sola respuesta correcta.
+- Solo carga los datos si la base de datos no tiene ninguna clase, para que al ejecutarla dos veces no se duplique nada.
+- Todos los datos son ficticios y los alias no son nombres de personas.
+- No modifiques ningún archivo de la carpeta tests.
+
+## Formato de salida
+Antes de escribir código, muestra los títulos de las 3 actividades y sus 15 preguntas con sus opciones y la respuesta correcta, y espera mi aprobación.
+
+## Ejemplo
+Actividad 1: «Secuencias para el robot». Pregunta: «¿Qué instrucción hace que el robot dé un paso hacia adelante en la cuadrícula?». Opciones: Girar, Avanzar, Esperar. Respuesta correcta: Avanzar.
+
+## Criterio de éxito
+python -m pytest -v pasa todas las pruebas, incluidas las de tests/aceptacion/test_datos_iniciales.py, y ruff check . no reporta errores.
+```
+- **Resultado:** Se generó la tabla de revisión pedagógica de las 15 preguntas (aprobadas sin correcciones), se implementó `app/datos_iniciales.py` y se integró en `app/main.py`. Las 21 pruebas de `pytest -v` y `ruff check .` pasaron sin errores, y al reiniciar el servidor sobre la misma base `plataforma.db` se mantuvo exactamente el total de 3 actividades (idempotencia verificada).
