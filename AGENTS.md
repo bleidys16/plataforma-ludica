@@ -49,3 +49,9 @@ Roles: docente y niño. El niño entra con código de clase y avatar, sin correo
 ## Lecciones aprendidas
 
 Cada vez que el agente se equivoque, escriba aquí una regla para evitar repetir el error.
+
+- Inyectar la sesión de base de datos en las rutas con `Annotated[Session, Depends(obtener_sesion)]` en lugar de usar `Depends(...)` como valor por defecto, para cumplir la regla B008 de Ruff.
+- Importar `app.modelos` dentro de `crear_tablas()` antes de llamar a `SQLModel.metadata.create_all(motor)` y declarar campos de lista como `Field(sa_column=Column(JSON))`.
+- Definir las validaciones de entrada en esquemas Pydantic separados de las tablas SQLModel para que FastAPI responda `422` automáticamente y las rutas no contengan lógica de negocio.
+- Verificar y revisar manualmente cada pregunta generada para niños antes de guardarla en `app/datos_iniciales.py`, asegurando una única respuesta correcta incluida literalmente en `opciones`.
+
