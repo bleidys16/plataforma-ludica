@@ -90,3 +90,46 @@ Pregunta(enunciado="¿Qué bloque hace que un robot avance un paso en la cuadrí
 python -m pytest -v pasa todas las pruebas existentes, ruff check . no reporta errores y el comando python -c "import app.main" termina sin errores.
 ```
 - **Resultado:** Se implementaron las cinco tablas en `app/modelos/__init__.py`, `app/db.py`, el `lifespan` en `app/main.py` y el diagrama `erDiagram` en `specs/plan.md`. Al activar temporalmente `echo=True`, SQLAlchemy emitió las cinco sentencias `CREATE TABLE` esperadas (incluyendo `CREATE TABLE pregunta` con `opciones JSON` y `FOREIGN KEY(actividad_id) REFERENCES actividad (id)`). `ruff check .` y `pytest -v` (7/7) pasaron sin errores.
+
+---
+
+## Actividad 4. API de actividades
+
+- **Objetivo:** Implementar el CRUD completo de actividades y sus preguntas en `app/esquemas.py`, `app/servicios/actividades.py` y `app/rutas/actividades.py`, registrando el router en `app/main.py` para cumplir las pruebas de aceptación de `tests/aceptacion/test_actividades.py`.
+- **Herramienta y modelo:** Antigravity (Gemini 4 Hydrogen High).
+- **Prompt:**
+```text
+## Rol
+Actúa como desarrollador backend con experiencia en FastAPI y SQLModel.
+
+## Objetivo
+Implementar la API de actividades de la historia H1: crear, listar, consultar, actualizar y eliminar actividades con sus preguntas, según el contrato.
+
+## Contexto
+Lee AGENTS.md, la historia H1 de specs/spec.md, app/modelos/__init__.py, app/db.py, tests/aceptacion/conftest.py y tests/aceptacion/test_actividades.py. Las pruebas son el contrato: si el código y la prueba no coinciden, se corrige el código.
+Contrato de la API:
+- GET /api/actividades: 200 con la lista de actividades ordenadas por orden, cada una con sus preguntas.
+- POST /api/actividades: 201 con la actividad creada, su id y el id de cada pregunta.
+- GET /api/actividades/{id}: 200, o 404 si no existe.
+- PUT /api/actividades/{id}: 200 y reemplaza titulo, descripcion, orden y preguntas, o 404 si no existe.
+- DELETE /api/actividades/{id}: 204 y elimina también sus preguntas, o 404 si no existe.
+- Responde 422 si el titulo está vacío, si hay menos de 5 preguntas, si una pregunta tiene menos de 3 o más de 4 opciones, o si la respuesta correcta no está entre las opciones.
+
+## Restricciones
+- La lógica va en app/servicios/actividades.py y las rutas en app/rutas/actividades.py, sin lógica de negocio. El router se registra en app/main.py.
+- Las validaciones se declaran en esquemas de Pydantic para que FastAPI responda 422.
+- El router usa tags=["Actividades"], para que /docs agrupe las operaciones en la sección Actividades.
+- La sesión se recibe con Annotated[Session, Depends(obtener_sesion)], porque Ruff rechaza Depends como valor por defecto (regla B008).
+- No modifiques ningún archivo de la carpeta tests.
+- No agregues dependencias.
+
+## Formato de salida
+Antes de escribir código, muestra el plan con las rutas completas de los archivos y espera mi aprobación.
+
+## Ejemplo
+POST /api/actividades con {"titulo": "Secuencias para el robot", "orden": 1, "preguntas": [{"enunciado": "¿Qué instrucción hace que el robot dé un paso adelante?", "opciones": ["Girar", "Avanzar", "Repetir"], "respuesta_correcta": "Avanzar"}, y cuatro preguntas más]} responde 201 con la misma actividad, su id y el id de cada pregunta.
+
+## Criterio de éxito
+python -m pytest -v pasa todas las pruebas, incluidas las de tests/aceptacion/test_actividades.py, y ruff check . no reporta errores.
+```
+- **Resultado:** Se crearon `app/esquemas.py`, `app/servicios/actividades.py` y `app/rutas/actividades.py`, y se registró el router en `app/main.py`. Las 19 pruebas de `pytest -v` (incluidas las 12 de `tests/aceptacion/test_actividades.py`) y `ruff check .` pasaron en el primer intento sin errores.
