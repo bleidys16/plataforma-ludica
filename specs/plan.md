@@ -3,77 +3,83 @@
 ## Arquitectura
 
 Mantener las capas existentes: `app/rutas/` valida la petición y delega; `app/servicios/`
-implementa la regla de estrellas, progreso y métricas; `app/modelos/` contiene las
-entidades SQLModel. No se debe incorporar lógica de puntuación en los endpoints.
+implementa las reglas de negocio (gestión de actividades, estrellas, progreso y métricas);
+`app/modelos/` contiene las entidades SQLModel; `app/db.py` administra el motor y las
+sesiones. No se debe incorporar lógica de negocio en los endpoints.
 
 ## Modelo de datos
 
 ```mermaid
 erDiagram
-    ESTUDIANTE ||--o{ INTENTO : realiza
+    CLASE ||--o{ NINO : agrupa
+    ACTIVIDAD ||--o{ PREGUNTA : contiene
+    NINO ||--o{ INTENTO : realiza
     ACTIVIDAD ||--o{ INTENTO : recibe
-    ESTUDIANTE {
-        int id
+
+    CLASE {
+        int id PK
+        string nombre
+        string codigo
+    }
+    NINO {
+        int id PK
         string alias
         string avatar
+        int clase_id FK
     }
     ACTIVIDAD {
-        int id
+        int id PK
         string titulo
         string descripcion
+        int orden
+    }
+    PREGUNTA {
+        int id PK
+        string enunciado
+        json opciones
+        string respuesta_correcta
+        int actividad_id FK
     }
     INTENTO {
-        int id
-        int estudiante_id
-        int actividad_id
+        int id PK
+        int nino_id FK
+        int actividad_id FK
         int aciertos
-        int total_preguntas
-        int estrellas
-        datetime creado_en
+        int total
+        int duracion_segundos
+        datetime fecha
     }
 ```
 
-`Intento` conserva cada ejecución; no se sobrescribe al repetir. El progreso por actividad
-se obtiene tomando el máximo de `estrellas` de los intentos del estudiante, y el total
-se calcula sumando esos máximos. No hace falta persistir un total duplicado si puede
-derivarse de forma confiable de los intentos.
-
-La regla de estrellas debe vivir en `app/servicios/estrellas.py` y aceptar los aciertos
-y el total como entrada. El encargo define que pocas respuestas correctas dan 1
-estrella y que una actividad sin errores da 3; no define el criterio para 2 estrellas.
-No se deben inventar umbrales adicionales. El servicio valida que el total sea positivo
-y que los aciertos estén entre cero y el total antes de guardar el intento.
+`Intento` conserva cada ejecución completa; no se sobrescribe al repetir. El progreso por
+actividad se obtiene tomando el máximo de estrellas calculado a partir de `aciertos` y
+`total` (100 % = 3 estrellas, 70 % a 99 % = 2 estrellas, menos de 70 % = 1 estrella), y el
+total del niño suma las mejores estrellas de cada actividad.
 
 ## Servicios propuestos
 
-- `calcular_estrellas(aciertos, total_preguntas)`: devuelve de 1 a 3 conforme a los
-  umbrales acordados.
-- `registrar_intento(estudiante_id, actividad_id, aciertos, total_preguntas)`: valida,
-  calcula estrellas y persiste un nuevo intento.
-- `obtener_progreso(estudiante_id)`: devuelve mejor resultado por actividad y total
-  acumulado.
-- `obtener_metricas_actividad(actividad_id)`: devuelve número de intentos, repeticiones,
-  estrellas por estudiante y frecuencia de repetición para identificar las actividades
-  más repetidas.
-
-Las rutas solo traducen los datos HTTP a llamadas del servicio y presentan sus
-resultados. La experiencia del estudiante también muestra el total de estrellas y
-celebra cada resultado con animación y sonido. Una propuesta de endpoints, para
-implementar cuando se apruebe el contrato:
-`POST /api/actividades/{actividad_id}/intentos`,
-`GET /api/estudiantes/{estudiante_id}/progreso` y
-`GET /api/docente/actividades/{actividad_id}/metricas`.
+- `listar_actividades(sesion)`, `crear_actividad(sesion, datos)`, `obtener_actividad(sesion, id)`,
+  `actualizar_actividad(sesion, id, datos)`, `eliminar_actividad(sesion, id)`: gestión CRUD de
+  actividades con sus preguntas.
+- `calcular_estrellas(aciertos, total)`: devuelve de 1 a 3 conforme a la regla de la mecánica Estrellas.
+- `registrar_intento(nino_id, actividad_id, aciertos, total, duracion_segundos)`: valida,
+  persiste el intento y calcula estrellas.
+- `obtener_progreso(nino_id)`: devuelve mejor resultado por actividad y total acumulado.
+- `obtener_metricas_docente(clase_id)`: devuelve estrellas por niño y actividad, actividades
+  completadas sin repetir y tiempo total de juego.
 
 ## Contrato de API
 
 | Método | Ruta | Descripción | Respuesta |
 | --- | --- | --- | --- |
 | GET | /salud | Estado del servicio | 200 |
-| POST | /api/actividades/{actividad_id}/intentos | Registrar un intento | Pendiente de diseño |
-| GET | /api/estudiantes/{estudiante_id}/progreso | Consultar mejores resultados y total | Pendiente de diseño |
-| GET | /api/docente/actividades/{actividad_id}/metricas | Consultar métricas agregadas | Pendiente de diseño |
+| GET | /api/actividades | Listar actividades ordenadas por orden | 200 |
+| POST | /api/actividades | Crear actividad con al menos 5 preguntas | 201 |
+| GET | /api/actividades/{id} | Consultar una actividad con sus preguntas | 200 / 404 |
+| PUT | /api/actividades/{id} | Reemplazar actividad y sus preguntas | 200 / 404 |
+| DELETE | /api/actividades/{id} | Eliminar actividad y sus preguntas | 204 / 404 |
 
 ## Decisiones
 
-Cada decisión importante se registra como ADR en `specs/adr/`. El criterio de 2 estrellas
-es una decisión pendiente y no debe codificarse como una suposición.
+Cada decisión importante se registra como ADR en `specs/adr/`. Las reglas de la mecánica
+Estrellas quedaron fijadas en `specs/respuestas-cliente.md`.

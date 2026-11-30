@@ -45,3 +45,48 @@ H5. Como niño, quiero ganar estrellas según mis aciertos, para saber qué tan 
 Las seis historias tienen al menos dos criterios cada una y ningún criterio usa términos vagos como rápido, fácil o adecuado.
 ```
 - **Resultado:** Se copió `specs/respuestas-cliente.md` desde `respuestas-cliente-estrellas.md` y se redactó `specs/spec.md` con las 6 historias (H1–H6), criterios Dado/Cuando/Entonces con los valores exactos de Estrellas (100 % = 3, 70–99 % = 2, < 70 % = 1), sección `Fuera de alcance` para cuadrícula/patrones/ordenar pasos y tabla `Dudas abiertas` con la columna `Supuesto`. No fue necesario corregir criterios después de la revisión.
+
+---
+
+## Actividad 2. Modelo de datos
+
+- **Objetivo:** Crear los modelos SQLModel (`Clase`, `Nino`, `Actividad`, `Pregunta`, `Intento`) en `app/modelos/__init__.py`, configurar `app/db.py` (`motor`, `crear_tablas`, `obtener_sesion`), agregar `lifespan` en `app/main.py` y el diagrama entidad-relación Mermaid en `specs/plan.md`.
+- **Herramienta y modelo:** Antigravity (Gemini 4 Hydrogen High).
+- **Prompt:**
+```text
+## Rol
+Actúa como desarrollador backend con experiencia en FastAPI y SQLModel.
+
+## Objetivo
+Crear el modelo de datos del MVP y la conexión con la base de datos:
+1. En app/modelos/__init__.py, los modelos de tabla Clase, Nino, Actividad, Pregunta e Intento, con los campos del contrato.
+2. En app/db.py, la variable motor, la función crear_tablas() y la dependencia obtener_sesion(), que entrega una sesión por petición.
+3. En app/main.py, un ciclo de vida (lifespan) que llame a crear_tablas() al iniciar la aplicación.
+4. En specs/plan.md, el diagrama entidad-relación en Mermaid, dentro de la sección Modelo de datos.
+
+## Contexto
+Lee AGENTS.md, specs/spec.md, specs/plan.md y app/main.py.
+Contrato de datos:
+- Clase: id, nombre, codigo (texto de 6 caracteres, único).
+- Nino: id, alias, avatar, clase_id (clave foránea a Clase).
+- Actividad: id, titulo, descripcion (texto opcional, vacío por defecto), orden (entero).
+- Pregunta: id, enunciado, opciones (lista de textos), respuesta_correcta, actividad_id (clave foránea a Actividad).
+- Intento: id, nino_id, actividad_id, aciertos, total, duracion_segundos, fecha (fecha y hora).
+
+## Restricciones
+- Usa exactamente los nombres de clases y campos del contrato.
+- Guarda opciones en una columna JSON.
+- La URL de la base de datos se lee de la variable de entorno DATABASE_URL, con el valor por defecto sqlite:///./plataforma.db.
+- No agregues dependencias: sqlmodel ya está en requirements.txt.
+- No crees endpoints ni modifiques las pruebas.
+
+## Formato de salida
+Antes de escribir código, muestra el plan con las rutas completas de los archivos y espera mi aprobación.
+
+## Ejemplo
+Pregunta(enunciado="¿Qué bloque hace que un robot avance un paso en la cuadrícula?", opciones=["Girar", "Avanzar", "Esperar"], respuesta_correcta="Avanzar", actividad_id=1)
+
+## Criterio de éxito
+python -m pytest -v pasa todas las pruebas existentes, ruff check . no reporta errores y el comando python -c "import app.main" termina sin errores.
+```
+- **Resultado:** Se implementaron las cinco tablas en `app/modelos/__init__.py`, `app/db.py`, el `lifespan` en `app/main.py` y el diagrama `erDiagram` en `specs/plan.md`. Al activar temporalmente `echo=True`, SQLAlchemy emitió las cinco sentencias `CREATE TABLE` esperadas (incluyendo `CREATE TABLE pregunta` con `opciones JSON` y `FOREIGN KEY(actividad_id) REFERENCES actividad (id)`). `ruff check .` y `pytest -v` (7/7) pasaron sin errores.
