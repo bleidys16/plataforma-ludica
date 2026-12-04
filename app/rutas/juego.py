@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.rutas.dependencias import NinoDep, SesionDep
 from app.servicios import juego as servicio_juego
+from app.servicios import mecanica
 
 router = APIRouter(prefix="/api", tags=["Juego"])
 
@@ -54,6 +55,7 @@ class IntentoSalida(BaseModel):
     aciertos: int
     total: int
     porcentaje: int
+    estrellas: int
     fecha: datetime
 
 
@@ -92,4 +94,12 @@ def crear_intento(datos: IntentoEntrada, nino: NinoDep, sesion: SesionDep):
     )
     if intento is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="La actividad no existe")
+    mecanica.al_registrar_intento(sesion, nino.id)
+    intento["estrellas"] = mecanica.estrellas_por_intento(intento["aciertos"], intento["total"])
     return intento
+
+
+@router.get("/progreso")
+def ver_progreso(nino: NinoDep, sesion: SesionDep):
+    """Estado de la mecánica del niño de la sesión."""
+    return mecanica.progreso(sesion, nino.id)

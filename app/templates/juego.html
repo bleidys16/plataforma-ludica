@@ -8,11 +8,12 @@
     <img src="/static/avatares/{{ nino.avatar }}.svg" alt="Avatar {{ nino.avatar }}" width="96" height="96">
     <h1>¡Hola, {{ nino.alias }}!</h1>
     <p class="subtitulo">Elige una actividad</p>
+    <p><strong id="total-estrellas">Tus estrellas: {{ progreso.total }} ★</strong></p>
   </header>
 
   <nav class="enlaces">
     {% for actividad in actividades %}
-    <a class="boton boton-principal" href="/juego/{{ actividad.id }}">{{ actividad.titulo }}</a>
+    <a class="boton boton-principal" href="/juego/{{ actividad.id }}">{{ actividad.titulo }}{% set n = progreso.estrellas.get(actividad.id | string, 0) %}{% if n %} · {{ "★" * n }}{% endif %}</a>
     {% endfor %}
   </nav>
 
