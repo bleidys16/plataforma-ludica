@@ -176,3 +176,36 @@ python -m pytest -v pasa todas las pruebas, incluidas las de tests/aceptacion/te
 ```
 
 **Resultado:** Se mostró el plan, se aprobó y la implementación pasó las 74 pruebas y Ruff; Ruff solo pidió ordenar un import, que se corrigió con --fix en app. No se editó ninguna prueba. En el navegador, con dos ventanas independientes, el docente vio crecer los intentos del niño y el filtro ?alias=jag devolvió solo a Jaguar Curioso.
+
+## Versión 1.0
+
+**Objetivo:** Reescribir README.md para la versión 1.0 con las ocho secciones requeridas.
+
+**Herramienta y modelo:** Claude (Claude Sonnet 5.5).
+
+**Prompt:**
+```text
+## Rol
+Actúa como redactor técnico con experiencia en la documentación de proyectos de software.
+
+## Objetivo
+Reescribir README.md para la versión 1.0 de la plataforma lúdica, de modo que otra persona pueda entender el producto, ejecutarlo en su equipo y publicarlo.
+
+## Contexto
+Lee AGENTS.md, STATE.md, specs/spec.md, specs/respuestas-cliente.md, specs/contrato-mecanica.md, app/proyecto.py, requirements.txt, .env.example, render.yaml y .github/workflows.
+
+## Restricciones
+- El README tiene estas secciones, en este orden: Descripción, con el curso, la mecánica y a quién sirve; Funcionalidades, con una línea por historia de specs/spec.md; Requisitos; Ejecución local, con la creación del entorno virtual, la instalación de dependencias, la definición de SECRET_KEY y DOCENTE_CONTRASENA en PowerShell y el inicio del servidor; Pruebas, con pytest y Ruff; Despliegue, con Render, la variable DOCENTE_CONTRASENA y el CI; Dirección pública, tomada de URL_PUBLICA en app/proyecto.py; Limitaciones conocidas.
+- En Limitaciones conocidas se explica que en Render la base de datos es SQLite en un disco temporal; que en el plan gratuito ese disco se borra con cada despliegue y al reactivar el servicio después de una suspensión por inactividad; que con él se pierden los intentos, y que el contenido inicial y el docente se crean de nuevo al iniciar. También se explica que GET /api/actividades es público y muestra las respuestas correctas, y que los aciertos de cada intento los envía el navegador.
+- Cada comando va en un bloque de código y se puede copiar tal como está. Donde se necesite una contraseña o una clave, se escribe un valor de ejemplo entre corchetes, por ejemplo [contraseña del docente].
+- Lenguaje académico, neutro e impersonal, sin expresiones coloquiales.
+- Solo modifica README.md.
+
+## Formato de salida
+Antes de escribir, muestra el índice de secciones con una línea sobre el contenido de cada una y espera mi aprobación.
+
+## Criterio de éxito
+README.md tiene las ocho secciones, no contiene contraseñas ni claves reales, y python -m pytest -v y ruff check . siguen sin errores.
+```
+
+**Resultado:** Se mostró el índice de secciones, se aprobó y se escribió el README. Se ajustó VERSION a 1.0.0, se actualizó STATE.md y se registraron en AGENTS.md las lecciones del taller. No se incluyó ninguna contraseña real.
