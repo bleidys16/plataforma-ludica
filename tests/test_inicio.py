@@ -51,3 +51,11 @@ def test_service_worker_se_sirve_desde_la_raiz():
     respuesta = cliente.get("/sw.js")
     assert respuesta.status_code == 200
     assert "javascript" in respuesta.headers["content-type"]
+
+
+def test_inicio_tiene_los_botones_de_ingreso():
+    respuesta = cliente.get("/")
+    assert 'href="/entrar"' in respuesta.text
+    assert "Entrar como niño" in respuesta.text
+    assert 'href="/docente/ingreso"' in respuesta.text
+    assert "Entrar como docente" in respuesta.text
