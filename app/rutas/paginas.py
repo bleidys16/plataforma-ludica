@@ -8,12 +8,13 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app import proyecto
-from app.modelos import Actividad, Nino
+from app.modelos import Actividad, Docente, Nino
 from app.rutas.dependencias import SesionDep
 from app.servicios import actividades as servicio_actividades
 from app.servicios import docentes as servicio_docentes
 from app.servicios import mecanica
 from app.servicios import ninos as servicio_ninos
+from app.servicios import reporte as servicio_reporte
 
 CARPETA_APP = Path(__file__).resolve().parent.parent
 plantillas = Jinja2Templates(directory=CARPETA_APP / "templates")
@@ -165,3 +166,23 @@ def docente_enviar(
         )
     request.session["docente_id"] = docente.id
     return RedirectResponse("/docente/reporte", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/docente/reporte", response_class=HTMLResponse)
+def docente_reporte(request: Request, sesion: SesionDep, alias: str | None = None):
+    """Tabla del reporte de progreso; sin docente en la sesión, redirige al ingreso."""
+    docente_id = request.session.get("docente_id")
+    if docente_id is None or sesion.get(Docente, docente_id) is None:
+        return RedirectResponse("/docente/ingreso", status_code=status.HTTP_303_SEE_OTHER)
+    return plantillas.TemplateResponse(
+        request,
+        "reporte.html",
+        {"filas": servicio_reporte.reporte_de_progreso(sesion, alias), "alias": alias},
+    )
+
+
+@router.post("/docente/salir")
+def docente_salir(request: Request):
+    """Cierra la sesión del docente."""
+    request.session.pop("docente_id", None)
+    return RedirectResponse("/docente/ingreso", status_code=status.HTTP_303_SEE_OTHER)
