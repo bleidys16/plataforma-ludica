@@ -1,12 +1,15 @@
 """Páginas HTML de la aplicación."""
 
 from pathlib import Path
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import APIRouter, Form, Request, status
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app import proyecto
+from app.rutas.dependencias import SesionDep
+from app.servicios import ninos as servicio_ninos
 
 CARPETA_APP = Path(__file__).resolve().parent.parent
 plantillas = Jinja2Templates(directory=CARPETA_APP / "templates")
@@ -36,3 +39,52 @@ def service_worker():
         media_type="application/javascript",
         headers={"Cache-Control": "no-cache"},
     )
+
+
+@router.get("/entrar", response_class=HTMLResponse)
+def entrar(request: Request):
+    """Página con el campo del código de la clase."""
+    return plantillas.TemplateResponse(request, "entrar.html", {"aviso": None})
+
+
+@router.post("/entrar")
+def enviar_codigo(codigo: Annotated[str, Form()]):
+    """Lleva al niño a la elección de alias y avatar, con el código en mayúsculas."""
+    return RedirectResponse(
+        f"/entrar/{codigo.strip().upper()}", status_code=status.HTTP_303_SEE_OTHER
+    )
+
+
+def _formulario_de_codigo(request: Request, aviso: str):
+    return plantillas.TemplateResponse(request, "entrar.html", {"aviso": aviso})
+
+
+@router.get("/entrar/{codigo}", response_class=HTMLResponse)
+def elegir(request: Request, codigo: str, sesion: SesionDep):
+    """Página para elegir el alias y el avatar de la clase."""
+    ninos = servicio_ninos.listar_ninos(sesion, codigo)
+    if ninos is None:
+        return _formulario_de_codigo(request, "No encontramos esa clase. Revisa el código.")
+    return plantillas.TemplateResponse(
+        request,
+        "elegir.html",
+        {"codigo": codigo.strip().upper(), "ninos": ninos, "avatares": servicio_ninos.AVATARES},
+    )
+
+
+@router.post("/entrar/{codigo}")
+def confirmar_ingreso(
+    request: Request,
+    codigo: str,
+    nino_id: Annotated[int, Form()],
+    avatar: Annotated[
+        Literal["colibri", "tortuga", "delfin", "jaguar", "buho", "rana"], Form()
+    ],
+    sesion: SesionDep,
+):
+    """Guarda el avatar, abre la sesión del niño y lo lleva al juego."""
+    nino = servicio_ninos.registrar_ingreso(sesion, codigo, nino_id, avatar)
+    if nino is None:
+        return _formulario_de_codigo(request, "No encontramos esa clase. Revisa el código.")
+    request.session["nino_id"] = nino.id
+    return RedirectResponse("/juego", status_code=status.HTTP_303_SEE_OTHER)
