@@ -11,6 +11,7 @@ from app import proyecto
 from app.modelos import Actividad, Nino
 from app.rutas.dependencias import SesionDep
 from app.servicios import actividades as servicio_actividades
+from app.servicios import docentes as servicio_docentes
 from app.servicios import mecanica
 from app.servicios import ninos as servicio_ninos
 
@@ -138,3 +139,29 @@ def salir(request: Request):
     """Cierra la sesión del niño."""
     request.session.pop("nino_id", None)
     return _a_entrar()
+
+
+@router.get("/docente/ingreso", response_class=HTMLResponse)
+def docente_ingreso(request: Request):
+    """Formulario de usuario y contraseña del docente."""
+    return plantillas.TemplateResponse(request, "docente_ingreso.html", {"aviso": None})
+
+
+@router.post("/docente/ingreso")
+def docente_enviar(
+    request: Request,
+    usuario: Annotated[str, Form()],
+    contrasena: Annotated[str, Form()],
+    sesion: SesionDep,
+):
+    """Abre la sesión del docente y lo lleva al reporte; si los datos fallan, avisa."""
+    docente = servicio_docentes.autenticar(sesion, usuario, contrasena)
+    if docente is None:
+        return plantillas.TemplateResponse(
+            request,
+            "docente_ingreso.html",
+            {"aviso": "Usuario o contraseña incorrectos."},
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+    request.session["docente_id"] = docente.id
+    return RedirectResponse("/docente/reporte", status_code=status.HTTP_303_SEE_OTHER)

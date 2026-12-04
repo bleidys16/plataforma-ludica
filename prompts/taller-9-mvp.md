@@ -125,3 +125,16 @@ python -m pytest -v pasa todas las pruebas, incluida la prueba de la mecánica, 
 ```
 
 **Resultado:** Se mostró el plan, se aprobó y la implementación pasó las 57 pruebas y Ruff en el primer intento. Se agregó el campo estrellas a la respuesta de POST /api/intentos para que el navegador no calcule la regla. Al probar en el navegador se vio que el botón Siguiente seguía visible al terminar, porque la clase .boton anulaba el atributo hidden; se corrigió con una regla [hidden] en estilos.css.
+
+## Acceso del docente
+
+**Objetivo:** Implementar el acceso del docente con contraseña en hash PBKDF2 y proteger POST, PUT y DELETE de /api/actividades.
+
+**Herramienta y modelo:** Claude (Claude Sonnet 5.5).
+
+**Prompt:**
+```text
+{"titulo": "Instrumentos de percusión", "descripcion": "Actividad creada desde /docs.", "orden": 4, "preguntas": [{"enunciado": "¿Qué instrumento se toca con baquetas?", "opciones": ["Tambor", "Flauta", "Violín"], "respuesta_correcta": "Tambor"}, {"enunciado": "¿Qué instrumento se sacude para que suene?", "opciones": ["Maracas", "Piano", "Trompeta"], "respuesta_correcta": "Maracas"}, {"enunciado": "¿Qué instrumento tiene platillos?", "opciones": ["Batería", "Guitarra", "Arpa"], "respuesta_correcta": "Batería"}, {"enunciado": "¿Qué instrumento de madera se golpea con mazos?", "opciones": ["Marimba", "Flauta", "Violín"], "respuesta_correcta": "Marimba"}, {"enunciado": "¿Con qué se toca el tambor alegre?", "opciones": ["Con las manos", "Con un arco", "Soplando"], "respuesta_correcta": "Con las manos"}]}
+```
+
+**Resultado:** Se mostró el plan, se aprobó y la implementación pasó las 69 pruebas y Ruff en el primer intento. Se copió la nueva versión de test_actividades.py del paquete, porque el contrato de H1 cambió, y no se editó ninguna prueba. La contraseña solo se lee de la variable DOCENTE_CONTRASENA.
