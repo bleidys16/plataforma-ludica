@@ -73,7 +73,8 @@
     if (!intento) return;
     enunciado.textContent = "¡Terminaste!";
     opciones.replaceChildren();
-    retro.textContent = "Acertaste " + intento.aciertos + " de " + intento.total + ".";
+    retro.textContent = "Acertaste " + intento.aciertos + " de " + intento.total + ". " +
+      "★".repeat(intento.estrellas);
     siguiente.hidden = true;
     progreso.textContent = "";
   }

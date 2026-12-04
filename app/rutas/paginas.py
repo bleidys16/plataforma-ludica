@@ -11,6 +11,7 @@ from app import proyecto
 from app.modelos import Actividad, Nino
 from app.rutas.dependencias import SesionDep
 from app.servicios import actividades as servicio_actividades
+from app.servicios import mecanica
 from app.servicios import ninos as servicio_ninos
 
 CARPETA_APP = Path(__file__).resolve().parent.parent
@@ -110,7 +111,11 @@ def juego(request: Request, sesion: SesionDep):
     return plantillas.TemplateResponse(
         request,
         "juego.html",
-        {"nino": nino, "actividades": servicio_actividades.listar_actividades(sesion)},
+        {
+            "nino": nino,
+            "actividades": servicio_actividades.listar_actividades(sesion),
+            "progreso": mecanica.progreso(sesion, nino.id),
+        },
     )
 
 

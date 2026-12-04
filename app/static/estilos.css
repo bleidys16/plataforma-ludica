@@ -86,3 +86,6 @@ h1 {
 
 .ayuda { font-size: 0.95rem; }
 .pie { margin-top: 32px; font-size: 0.85rem; color: #6b5f80; }
+
+/* El atributo hidden debe ocultar siempre, aunque la clase del elemento defina display. */
+[hidden] { display: none !important; }
