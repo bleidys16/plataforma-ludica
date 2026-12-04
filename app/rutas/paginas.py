@@ -8,7 +8,9 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app import proyecto
+from app.modelos import Actividad, Nino
 from app.rutas.dependencias import SesionDep
+from app.servicios import actividades as servicio_actividades
 from app.servicios import ninos as servicio_ninos
 
 CARPETA_APP = Path(__file__).resolve().parent.parent
@@ -88,3 +90,46 @@ def confirmar_ingreso(
         return _formulario_de_codigo(request, "No encontramos esa clase. Revisa el código.")
     request.session["nino_id"] = nino.id
     return RedirectResponse("/juego", status_code=status.HTTP_303_SEE_OTHER)
+
+
+def _nino_de_la_sesion(request: Request, sesion: SesionDep) -> Nino | None:
+    nino_id = request.session.get("nino_id")
+    return sesion.get(Nino, nino_id) if nino_id is not None else None
+
+
+def _a_entrar() -> RedirectResponse:
+    return RedirectResponse("/entrar", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/juego", response_class=HTMLResponse)
+def juego(request: Request, sesion: SesionDep):
+    """Saludo, avatar y lista de actividades del niño que entró."""
+    nino = _nino_de_la_sesion(request, sesion)
+    if nino is None:
+        return _a_entrar()
+    return plantillas.TemplateResponse(
+        request,
+        "juego.html",
+        {"nino": nino, "actividades": servicio_actividades.listar_actividades(sesion)},
+    )
+
+
+@router.get("/juego/{actividad_id}", response_class=HTMLResponse)
+def jugar(request: Request, actividad_id: int, sesion: SesionDep):
+    """Página de una actividad; app/static/juego.js controla el juego."""
+    nino = _nino_de_la_sesion(request, sesion)
+    if nino is None:
+        return _a_entrar()
+    actividad = sesion.get(Actividad, actividad_id)
+    if actividad is None:
+        return RedirectResponse("/juego", status_code=status.HTTP_303_SEE_OTHER)
+    return plantillas.TemplateResponse(
+        request, "jugar.html", {"nino": nino, "actividad": actividad}
+    )
+
+
+@router.post("/salir")
+def salir(request: Request):
+    """Cierra la sesión del niño."""
+    request.session.pop("nino_id", None)
+    return _a_entrar()
